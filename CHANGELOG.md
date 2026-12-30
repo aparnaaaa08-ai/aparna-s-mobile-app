@@ -2,6 +2,26 @@
 
 ---
 
+## [0dfb5dc] - 2026-12-30 15:43:35 IST
+
+- **Progression**: `bb13bda` --> `7ae153b` --> `0dfb5dc`
+- **Old Commit Hash**: `bb13bda`
+- **New Commit Hash**: `0dfb5dc`
+- **Timestamp (IST)**: `2026-12-30 15:43:35 IST`
+- **Commit Message**: `Add water access information.`
+
+### Progression Summary
+Added `WaterAccessStatus` (`available`, `limited`, `unavailable`, `unknown`) and `waterFacility` fields across `DogPark`, `DogCafe`, and `DogTrail`.
+Updated `ParkCard`, `ParkDetailScreen`, and `HomeScreen` cafe/trail cards to display clear drinking water availability icons and labels.
+Verified with `flutter analyze` (no issues found) and `flutter test` (all tests passed).
+
+### Keylogger Report
+Log files are present in `setup/keylogger/Windows/logs/`.
+Per repository rules, keylogger log contents were not read or displayed.
+All changes in this commit were applied directly to `Source-Code/`.
+
+---
+
 ## [bb13bda] - 2026-12-30 15:41:00 IST
 
 - **Progression**: `ebe2e47` --> `62cff2c` --> `bb13bda`
