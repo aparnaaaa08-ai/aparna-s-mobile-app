@@ -71,84 +71,84 @@ class _AddSessionScreenState extends State<AddSessionScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(widget.session == null ? 'New session' : 'Edit session'),
-        ),
-        body: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              TextFormField(
-                controller: _activity,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Activity name',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Enter an activity name'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final today = DateTime.now();
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _date ?? today,
-                    firstDate: DateTime(2000),
-                    lastDate: today,
-                  );
-                  if (picked != null) setState(() => _date = picked);
-                },
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(
-                  _date == null
-                      ? 'Choose date'
-                      : MaterialLocalizations.of(context).formatMediumDate(_date!),
-                ),
-              ),
-              if (_date == null)
-                const Padding(
-                  padding: EdgeInsets.only(left: 12, top: 5),
-                  child: Text('Select the session date'),
-                ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _duration,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Duration in minutes',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  final minutes = int.tryParse(value?.trim() ?? '');
-                  return minutes == null || minutes <= 0
-                      ? 'Enter a duration greater than zero'
-                      : null;
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _notes,
-                minLines: 3,
-                maxLines: 5,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Personal notes',
-                  alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: Icon(widget.session == null ? Icons.add : Icons.save),
-                label: Text(_saving ? 'Saving' : 'Save session'),
-              ),
-            ],
+    appBar: AppBar(
+      title: Text(widget.session == null ? 'New session' : 'Edit session'),
+    ),
+    body: Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextFormField(
+            controller: _activity,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Activity name',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Enter an activity name'
+                : null,
           ),
-        ),
-      );
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final today = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _date ?? today,
+                firstDate: DateTime(2000),
+                lastDate: today,
+              );
+              if (picked != null) setState(() => _date = picked);
+            },
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(
+              _date == null
+                  ? 'Choose date'
+                  : MaterialLocalizations.of(context).formatMediumDate(_date!),
+            ),
+          ),
+          if (_date == null)
+            const Padding(
+              padding: EdgeInsets.only(left: 12, top: 5),
+              child: Text('Select the session date'),
+            ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _duration,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Duration in minutes',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              final minutes = int.tryParse(value?.trim() ?? '');
+              return minutes == null || minutes <= 0
+                  ? 'Enter a duration greater than zero'
+                  : null;
+            },
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _notes,
+            minLines: 3,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Personal notes',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: Icon(widget.session == null ? Icons.add : Icons.save),
+            label: Text(_saving ? 'Saving' : 'Save session'),
+          ),
+        ],
+      ),
+    ),
+  );
 }

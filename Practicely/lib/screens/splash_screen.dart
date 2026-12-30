@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.nextScreen});
@@ -26,9 +26,10 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 900),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: 0.84, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
+    _scale = Tween<double>(
+      begin: 0.84,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
     _controller.forward();
     _timer = Timer(const Duration(milliseconds: 1900), _openNextScreen);
   }
@@ -39,10 +40,8 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => widget.nextScreen,
         transitionDuration: const Duration(milliseconds: 450),
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -62,11 +61,7 @@ class _SplashScreenState extends State<SplashScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF5947CC),
-              Color(0xFF5267D8),
-              Color(0xFF4A83E8),
-            ],
+            colors: [Color(0xFF5947CC), Color(0xFF5267D8), Color(0xFF4A83E8)],
             stops: [0, 0.55, 1],
           ),
         ),

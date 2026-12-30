@@ -22,6 +22,7 @@ class PracticeDatabase {
     final database = await openDatabase(
       path.join(directory, 'practicely.db'),
       version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE practice_sessions (
@@ -37,7 +38,9 @@ class PracticeDatabase {
             id INTEGER PRIMARY KEY CHECK(id = 1),
             name TEXT NOT NULL,
             focus TEXT NOT NULL,
-            daily_goal_minutes INTEGER NOT NULL CHECK(daily_goal_minutes > 0)
+            daily_goal_minutes INTEGER NOT NULL CHECK(daily_goal_minutes > 0),
+            weekly_goal_minutes INTEGER,
+            monthly_goal_minutes INTEGER
           )
         ''');
         await db.execute('''
@@ -46,6 +49,16 @@ class PracticeDatabase {
             setting_value TEXT NOT NULL
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE practice_profile ADD COLUMN weekly_goal_minutes INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE practice_profile ADD COLUMN monthly_goal_minutes INTEGER',
+          );
+        }
       },
     );
     _database = database;
@@ -64,11 +77,10 @@ class PracticeDatabase {
   }
 
   Future<void> completeOnboarding() async {
-    await (await database).insert(
-      'app_settings',
-      {'setting_key': 'onboarding_complete', 'setting_value': '1'},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await (await database).insert('app_settings', {
+      'setting_key': 'onboarding_complete',
+      'setting_value': '1',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<PracticeProfile?> getProfile() async {
@@ -82,11 +94,10 @@ class PracticeDatabase {
   }
 
   Future<void> saveProfile(PracticeProfile profile) async {
-    await (await database).insert(
-      'practice_profile',
-      {'id': 1, ...profile.toRow()},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await (await database).insert('practice_profile', {
+      'id': 1,
+      ...profile.toRow(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<PracticeSession>> getSessions() async {

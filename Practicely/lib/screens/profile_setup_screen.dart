@@ -23,6 +23,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _nameController = TextEditingController();
   final _focusController = TextEditingController();
   final _goalController = TextEditingController();
+  final _weeklyGoalController = TextEditingController();
+  final _monthlyGoalController = TextEditingController();
   bool _saving = false;
 
   @override
@@ -32,6 +34,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _nameController.text = profile?.name ?? '';
     _focusController.text = profile?.focus ?? '';
     _goalController.text = profile?.dailyGoalMinutes.toString() ?? '';
+    _weeklyGoalController.text = profile?.weeklyGoalMinutes?.toString() ?? '';
+    _monthlyGoalController.text = profile?.monthlyGoalMinutes?.toString() ?? '';
   }
 
   Future<void> _saveProfile() async {
@@ -43,6 +47,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           name: _nameController.text.trim(),
           focus: _focusController.text.trim(),
           dailyGoalMinutes: int.parse(_goalController.text.trim()),
+          dailyGoalMinutes: int.parse(_goalController.text.trim()),
+          weeklyGoalMinutes: int.parse(_weeklyGoalController.text.trim()),
+          monthlyGoalMinutes: int.parse(_monthlyGoalController.text.trim()),
         ),
       );
       if (!mounted) return;
@@ -58,11 +65,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
   }
 
+  String? _validateGoal(String? value) {
+    final minutes = int.tryParse(value?.trim() ?? '');
+    if (minutes == null || minutes <= 0) {
+      return 'Enter a goal greater than zero';
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
     _focusController.dispose();
     _goalController.dispose();
+    _weeklyGoalController.dispose();
+    _monthlyGoalController.dispose();
     super.dispose();
   }
 
@@ -158,6 +175,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       return null;
                     },
                   ),
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    controller: _weeklyGoalController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Weekly practice goal',
+                      hintText: 'Enter minutes per week',
+                      suffixText: 'min',
+                      prefixIcon: Icon(Icons.date_range_rounded),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _validateGoal,
+                  ),
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    controller: _monthlyGoalController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      labelText: 'Monthly practice goal',
+                      hintText: 'Enter minutes per month',
+                      suffixText: 'min',
+                      prefixIcon: Icon(Icons.calendar_month_rounded),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _validateGoal,
+                  ),
                   const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,
@@ -174,8 +219,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                         _saving
                             ? 'Saving'
                             : widget.initialProfile == null
-                                ? 'Save and continue'
-                                : 'Save profile',
+                            ? 'Save and continue'
+                            : 'Save profile',
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF6554D9),

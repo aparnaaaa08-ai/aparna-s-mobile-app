@@ -24,22 +24,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingPageData(
       icon: Icons.edit_note_rounded,
       title: 'Log your practice',
-      description:
-          'Add each session yourself with the date, time spent, and notes that matter to you.',
+      description: 'Add each session yourself with the date, time spent, and notes that matter to you.',
       colors: [Color(0xFF6C58DD), Color(0xFF8579EF)],
     ),
     _OnboardingPageData(
       icon: Icons.auto_graph_rounded,
       title: 'See your progress',
-      description:
-          'Keep your sessions together and look back on the work you have completed.',
+      description: 'Keep your sessions together and look back on the work you have completed.',
       colors: [Color(0xFF5072D9), Color(0xFF63A2ED)],
     ),
     _OnboardingPageData(
       icon: Icons.lock_outline_rounded,
       title: 'Your records stay yours',
-      description:
-          'Practice entries are saved locally on this device. Nothing is pre-filled.',
+      description: 'Practice entries are saved locally on this device. Nothing is pre-filled.',
       colors: [Color(0xFF6554D9), Color(0xFF4F83E8)],
     ),
   ];
@@ -51,10 +48,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => widget.nextScreen,
         transitionDuration: const Duration(milliseconds: 400),
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -105,7 +100,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: PageView.builder(
                   controller: _pageController,
                   itemCount: _pages.length,
-                  onPageChanged: (pageIndex) => setState(() => _page = pageIndex),
+                  onPageChanged: (pageIndex) =>
+                      setState(() => _page = pageIndex),
                   itemBuilder: (context, index) {
                     final item = _pages[index];
                     return Padding(
@@ -125,7 +121,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: item.colors.first.withValues(alpha: 0.2),
+                                  color: item.colors.first.withValues(
+                                    alpha: 0.2,
+                                  ),
                                   blurRadius: 32,
                                   offset: const Offset(0, 18),
                                 ),
@@ -194,7 +192,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   child: Text(
-                    _page == _pages.length - 1 ? 'Start practicing' : 'Continue',
+                    _page == _pages.length - 1
+                        ? 'Start practicing'
+                        : 'Continue',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),

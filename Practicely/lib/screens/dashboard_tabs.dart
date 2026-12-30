@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/practice_profile.dart';
 import '../models/practice_session.dart';
+import '../models/practice_metrics.dart';
 import '../services/practice_database.dart';
 
 class DashboardHomeTab extends StatelessWidget {
@@ -26,9 +27,11 @@ class DashboardHomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final todayNow = DateTime.now();
     final today = DateTime(todayNow.year, todayNow.month, todayNow.day);
-    final todayMinutes = sessions
-        .where((session) => _sameDay(session.practicedAt, today))
-        .fold<int>(0, (total, session) => total + session.durationMinutes);
+    final todayMinutes = PracticeMetrics.minutesOnDate(sessions, today);
+    final todaySessionCount = PracticeMetrics.sessionCountOnDate(
+      sessions,
+      today,
+    );
     final streak = _currentStreak(sessions, today);
 
     return ListView(
@@ -123,10 +126,10 @@ class DashboardHomeTab extends StatelessWidget {
                   value: loading
                       ? null
                       : profile == null || profile!.dailyGoalMinutes == 0
-                          ? 0
-                          : (todayMinutes / profile!.dailyGoalMinutes)
-                              .clamp(0, 1)
-                              .toDouble(),
+                      ? 0
+                      : (todayMinutes / profile!.dailyGoalMinutes)
+                            .clamp(0, 1)
+                            .toDouble(),
                   strokeWidth: 6,
                   backgroundColor: const Color(0xFFE9EAF4),
                   color: const Color(0xFF6554D9),
@@ -140,7 +143,10 @@ class DashboardHomeTab extends StatelessWidget {
                   children: [
                     const Text(
                       'Daily goal',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -154,6 +160,11 @@ class DashboardHomeTab extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '$todaySessionCount sessions today · ${sessions.length} total',
+          style: const TextStyle(color: Color(0xFF68718B), fontSize: 12),
         ),
         const SizedBox(height: 26),
         Row(
@@ -178,7 +189,9 @@ class DashboardHomeTab extends StatelessWidget {
             detail: 'Start your practice history with a session.',
           )
         else
-          ...sessions.take(3).map((session) => PracticeSessionTile(session: session)),
+          ...sessions
+              .take(3)
+              .map((session) => PracticeSessionTile(session: session)),
         const SizedBox(height: 10),
         FilledButton.icon(
           onPressed: onAdd,
@@ -214,40 +227,40 @@ class PracticeListTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-        children: [
-          const _TabTitle(title: 'Practice', subtitle: 'Your activity log'),
-          const SizedBox(height: 18),
-          _PracticeTimer(onSaved: onTimerSaved),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add activity'),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF6554D9),
-              minimumSize: const Size.fromHeight(50),
-            ),
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+    children: [
+      const _TabTitle(title: 'Practice', subtitle: 'Your activity log'),
+      const SizedBox(height: 18),
+      _PracticeTimer(onSaved: onTimerSaved),
+      const SizedBox(height: 18),
+      FilledButton.icon(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add activity'),
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF6554D9),
+          minimumSize: const Size.fromHeight(50),
+        ),
+      ),
+      const SizedBox(height: 18),
+      if (loading)
+        const Center(child: CircularProgressIndicator())
+      else if (sessions.isEmpty)
+        const _EmptyPanel(
+          title: 'No activities yet',
+          detail: 'Activities you enter will appear here.',
+        )
+      else
+        ...sessions.map(
+          (session) => PracticeSessionTile(
+            session: session,
+            onEdit: () => onEdit(session),
+            onDelete: () => onDelete(session),
           ),
-          const SizedBox(height: 18),
-          if (loading)
-            const Center(child: CircularProgressIndicator())
-          else if (sessions.isEmpty)
-            const _EmptyPanel(
-              title: 'No activities yet',
-              detail: 'Activities you enter will appear here.',
-            )
-          else
-            ...sessions.map(
-              (session) => PracticeSessionTile(
-                session: session,
-                onEdit: () => onEdit(session),
-                onDelete: () => onDelete(session),
-              ),
-            ),
-        ],
-      );
+        ),
+    ],
+  );
 }
 
 class _PracticeTimer extends StatefulWidget {
@@ -324,7 +337,9 @@ class _PracticeTimerState extends State<_PracticeTimer> {
       _reset();
       widget.onSaved();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved $minutes minute${minutes == 1 ? '' : 's'}')),
+        SnackBar(
+          content: Text('Saved $minutes minute${minutes == 1 ? '' : 's'}'),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
@@ -365,109 +380,109 @@ class _PracticeTimerState extends State<_PracticeTimer> {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF5F4BCB), Color(0xFF4D7FE1)],
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF5F4BCB), Color(0xFF4D7FE1)],
+      ),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Practice timer',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
           ),
-          borderRadius: BorderRadius.circular(8),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: 14),
+        TextField(
+          controller: _activityController,
+          enabled: _startedAt == null,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: 'Activity name',
+            errorText: _activityRequired ? 'Enter an activity name' : null,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          onChanged: (_) {
+            if (_activityRequired) setState(() => _activityRequired = false);
+          },
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            _elapsedLabel,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 42,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
           children: [
-            const Text(
-              'Practice timer',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _activityController,
-              enabled: _startedAt == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Activity name',
-                errorText: _activityRequired ? 'Enter an activity name' : null,
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
+            if (_startedAt == null)
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _start,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Start'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF5947CC),
+                  ),
+                ),
+              )
+            else ...[
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: _saving ? null : (_running ? _pause : _resume),
+                  icon: Icon(
+                    _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  ),
+                  label: Text(_running ? 'Pause' : 'Resume'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF5947CC),
+                  ),
                 ),
               ),
-              onChanged: (_) {
-                if (_activityRequired) setState(() => _activityRequired = false);
-              },
-            ),
-            const SizedBox(height: 18),
-            Center(
-              child: Text(
-                _elapsedLabel,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 42,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()],
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _stop,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.stop_rounded),
+                  label: const Text('Stop'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white70),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                if (_startedAt == null)
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _start,
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Start'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF5947CC),
-                      ),
-                    ),
-                  )
-                else ...[
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      onPressed: _saving ? null : (_running ? _pause : _resume),
-                      icon: Icon(
-                        _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      ),
-                      label: Text(_running ? 'Pause' : 'Resume'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF5947CC),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _saving ? null : _stop,
-                      icon: _saving
-                          ? const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.stop_rounded),
-                      label: const Text('Stop'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white70),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            ],
           ],
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class PracticeCalendarTab extends StatefulWidget {
@@ -486,6 +501,10 @@ class PracticeCalendarTab extends StatefulWidget {
 
 class _PracticeCalendarTabState extends State<PracticeCalendarTab> {
   DateTime _selectedDate = DateTime.now();
+  DateTime _displayedMonth = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -495,17 +514,37 @@ class _PracticeCalendarTabState extends State<PracticeCalendarTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
       children: [
-        const _TabTitle(title: 'Calendar', subtitle: 'Browse by practice date'),
+        const _TabTitle(
+          title: 'Calendar',
+          subtitle: 'Completed and missed days',
+        ),
         const SizedBox(height: 16),
-        Container(
-          decoration: _panelDecoration,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: CalendarDatePicker(
-            initialDate: _selectedDate,
-            firstDate: DateTime(2000),
-            lastDate: DateTime.now(),
-            onDateChanged: (date) => setState(() => _selectedDate = date),
-          ),
+        _PracticeMonthGrid(
+          month: _displayedMonth,
+          selectedDate: _selectedDate,
+          sessions: widget.sessions,
+          onSelectDate: (date) => setState(() => _selectedDate = date),
+          onChangeMonth: (delta) {
+            setState(() {
+              _displayedMonth = DateTime(
+                _displayedMonth.year,
+                _displayedMonth.month + delta,
+              );
+              _selectedDate = DateTime(
+                _displayedMonth.year,
+                _displayedMonth.month,
+                1,
+              );
+            });
+          },
+        ),
+        const SizedBox(height: 12),
+        const Row(
+          children: [
+            _CalendarLegend(color: Color(0xFF6554D9), label: 'Completed'),
+            SizedBox(width: 18),
+            _CalendarLegend(color: Color(0xFFFCE6E8), label: 'Missed'),
+          ],
         ),
         const SizedBox(height: 18),
         Text(
@@ -518,10 +557,216 @@ class _PracticeCalendarTabState extends State<PracticeCalendarTab> {
         else if (dailySessions.isEmpty)
           const _EmptyPanel(title: 'No activities on this date')
         else
-          ...dailySessions.map((session) => PracticeSessionTile(session: session)),
+          ...dailySessions.map(
+            (session) => PracticeSessionTile(session: session),
+          ),
       ],
     );
   }
+}
+
+class _PracticeMonthGrid extends StatelessWidget {
+  const _PracticeMonthGrid({
+    required this.month,
+    required this.selectedDate,
+    required this.sessions,
+    required this.onSelectDate,
+    required this.onChangeMonth,
+  });
+
+  final DateTime month;
+  final DateTime selectedDate;
+  final List<PracticeSession> sessions;
+  final ValueChanged<DateTime> onSelectDate;
+  final ValueChanged<int> onChangeMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final firstWeekday = DateTime(month.year, month.month, 1).weekday - 1;
+    final dayCount = DateTime(month.year, month.month + 1, 0).day;
+    final cellCount = ((firstWeekday + dayCount + 6) ~/ 7) * 7;
+    final rowCount = cellCount ~/ 7;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+      decoration: _panelDecoration,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                onPressed: () => onChangeMonth(-1),
+                tooltip: 'Previous month',
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Expanded(
+                child: Text(
+                  MaterialLocalizations.of(context).formatMonthYear(month),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                onPressed: () => onChangeMonth(1),
+                tooltip: 'Next month',
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          const Row(
+            children: [
+              _WeekdayLabel('M'),
+              _WeekdayLabel('T'),
+              _WeekdayLabel('W'),
+              _WeekdayLabel('T'),
+              _WeekdayLabel('F'),
+              _WeekdayLabel('S'),
+              _WeekdayLabel('S'),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: rowCount * 43,
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: cellCount,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 7,
+                mainAxisSpacing: 3,
+                crossAxisSpacing: 2,
+              ),
+              itemBuilder: (context, index) {
+                final dayNumber = index - firstWeekday + 1;
+                if (dayNumber < 1 || dayNumber > dayCount) {
+                  return const SizedBox.shrink();
+                }
+                final date = DateTime(month.year, month.month, dayNumber);
+                final status = PracticeMetrics.statusForDate(
+                  sessions,
+                  date: date,
+                  today: today,
+                );
+                final selected = _sameDay(date, selectedDate);
+                final isToday = _sameDay(date, today);
+                return _CalendarDayCell(
+                  date: date,
+                  status: status,
+                  selected: selected,
+                  isToday: isToday,
+                  onTap: () => onSelectDate(date),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CalendarDayCell extends StatelessWidget {
+  const _CalendarDayCell({
+    required this.date,
+    required this.status,
+    required this.selected,
+    required this.isToday,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final PracticeDayStatus status;
+  final bool selected;
+  final bool isToday;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = status == PracticeDayStatus.completed;
+    final missed = status == PracticeDayStatus.missed;
+    final textColor = completed
+        ? Colors.white
+        : missed
+        ? const Color(0xFFB34356)
+        : const Color(0xFF30354C);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: completed
+              ? const Color(0xFF6554D9)
+              : missed
+              ? const Color(0xFFFCE6E8)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected || isToday
+                ? const Color(0xFF4F83E8)
+                : Colors.transparent,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            '${date.day}',
+            style: TextStyle(
+              color: textColor,
+              fontSize: 13,
+              fontWeight: selected || completed || missed
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CalendarLegend extends StatelessWidget {
+  const _CalendarLegend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: const Color(0xFFD8DCEC)),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: const TextStyle(fontSize: 12)),
+    ],
+  );
+}
+
+class _WeekdayLabel extends StatelessWidget {
+  const _WeekdayLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Center(
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Color(0xFF68718B),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+  );
 }
 
 class PracticeProgressTab extends StatelessWidget {
@@ -538,17 +783,31 @@ class PracticeProgressTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final totalMinutes = sessions.fold<int>(
-      0,
-      (total, session) => total + session.durationMinutes,
+    final totalMinutes = PracticeMetrics.totalMinutes(sessions);
+    final weekStart = today.subtract(Duration(days: today.weekday - 1));
+    final chartStart = today.subtract(const Duration(days: 6));
+    final weekEnd = weekStart.add(const Duration(days: 7));
+    final monthStart = DateTime(today.year, today.month);
+    final monthEnd = DateTime(today.year, today.month + 1);
+    final todayMinutes = PracticeMetrics.minutesInRange(
+      sessions,
+      start: today,
+      endExclusive: today.add(const Duration(days: 1)),
     );
-    final weekStart = today.subtract(const Duration(days: 6));
-    final week = List<int>.generate(7, (index) {
-      final date = weekStart.add(Duration(days: index));
-      return sessions
-          .where((session) => _sameDay(session.practicedAt, date))
-          .fold<int>(0, (total, session) => total + session.durationMinutes);
-    });
+    final weekMinutes = PracticeMetrics.minutesInRange(
+      sessions,
+      start: weekStart,
+      endExclusive: weekEnd,
+    );
+    final monthMinutes = PracticeMetrics.minutesInRange(
+      sessions,
+      start: monthStart,
+      endExclusive: monthEnd,
+    );
+    final week = PracticeMetrics.minutesForLastSevenDays(
+      sessions,
+      lastDay: today,
+    );
     final maxMinutes = week.fold<int>(0, (a, b) => a > b ? a : b);
     final streak = _currentStreak(sessions, today);
 
@@ -583,6 +842,24 @@ class PracticeProgressTab extends StatelessWidget {
           value: '${totalMinutes ~/ 60}h ${totalMinutes % 60}m',
         ),
         const SizedBox(height: 18),
+        _GoalProgressRow(
+          label: 'Daily goal',
+          loggedMinutes: todayMinutes,
+          goalMinutes: profile?.dailyGoalMinutes,
+        ),
+        const SizedBox(height: 10),
+        _GoalProgressRow(
+          label: 'Weekly goal',
+          loggedMinutes: weekMinutes,
+          goalMinutes: profile?.weeklyGoalMinutes,
+        ),
+        const SizedBox(height: 10),
+        _GoalProgressRow(
+          label: 'Monthly goal',
+          loggedMinutes: monthMinutes,
+          goalMinutes: profile?.monthlyGoalMinutes,
+        ),
+        const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(18),
           decoration: _panelDecoration,
@@ -595,7 +872,7 @@ class PracticeProgressTab extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               ...List.generate(7, (index) {
-                final date = weekStart.add(Duration(days: index));
+                final date = chartStart.add(Duration(days: index));
                 final minutes = week[index];
                 final fraction = maxMinutes == 0 ? 0.0 : minutes / maxMinutes;
                 return Padding(
@@ -605,7 +882,15 @@ class PracticeProgressTab extends StatelessWidget {
                       SizedBox(
                         width: 36,
                         child: Text(
-                          const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1],
+                          const [
+                            'M',
+                            'T',
+                            'W',
+                            'T',
+                            'F',
+                            'S',
+                            'S',
+                          ][date.weekday - 1],
                           style: const TextStyle(color: Color(0xFF68718B)),
                         ),
                       ),
@@ -638,14 +923,99 @@ class PracticeProgressTab extends StatelessWidget {
             ],
           ),
         ),
-        if (profile != null) ...[
-          const SizedBox(height: 14),
+      ],
+    );
+  }
+}
+
+class _GoalProgressRow extends StatelessWidget {
+  const _GoalProgressRow({
+    required this.label,
+    required this.loggedMinutes,
+    required this.goalMinutes,
+  });
+
+  final String label;
+  final int loggedMinutes;
+  final int? goalMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = goalMinutes;
+    final hasGoal = target != null && target > 0;
+    final progress = hasGoal
+      ? (loggedMinutes / target).clamp(0, 1).toDouble()
+      : 0.0;
+    final goalReached = hasGoal && loggedMinutes >= target;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _panelDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Text(
+                !hasGoal
+                    ? 'Set in Profile'
+                    : goalReached
+                        ? 'Goal reached'
+                        : '${(progress * 100).round()}%',
+                style: const TextStyle(
+                  color: Color(0xFF6554D9),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
           Text(
-            'Daily goal: ${profile!.dailyGoalMinutes} minutes',
-            style: const TextStyle(color: Color(0xFF68718B)),
+            hasGoal ? '$loggedMinutes / $target minutes' : '$loggedMinutes minutes logged',
+            style: const TextStyle(color: Color(0xFF68718B), fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          Semantics(
+            label: '$label progress',
+            value: hasGoal
+                ? '${(progress * 100).round()} percent'
+                : 'No goal set',
+            child: LayoutBuilder(
+              builder: (context, constraints) => ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Stack(
+                  children: [
+                    Container(
+                      width: constraints.maxWidth,
+                      height: 9,
+                      color: const Color(0xFFE9EAF4),
+                    ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutCubic,
+                      width: constraints.maxWidth * progress,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0xFF6554D9), Color(0xFF4F83E8)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -693,6 +1063,18 @@ class PracticeProfileTab extends StatelessWidget {
                   label: 'Daily goal',
                   value: '${current.dailyGoalMinutes} minutes',
                 ),
+                _ProfileValue(
+                  label: 'Weekly goal',
+                  value: current.weeklyGoalMinutes == null
+                      ? 'Not set'
+                      : '${current.weeklyGoalMinutes} minutes',
+                ),
+                _ProfileValue(
+                  label: 'Monthly goal',
+                  value: current.monthlyGoalMinutes == null
+                      ? 'Not set'
+                      : '${current.monthlyGoalMinutes} minutes',
+                ),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
@@ -724,9 +1106,8 @@ class PracticeSessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = MaterialLocalizations.of(context).formatMediumDate(
-      session.practicedAt,
-    );
+    final date = MaterialLocalizations.of(context)
+        .formatMediumDate(session.practicedAt);
     return Card(
       margin: const EdgeInsets.only(bottom: 9),
       color: Colors.white,
@@ -772,7 +1153,10 @@ class PracticeSessionTile extends StatelessWidget {
                       IconButton(
                         onPressed: onDelete,
                         tooltip: 'Delete activity',
-                        icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                        ),
                       ),
                   ],
                 ),
@@ -787,18 +1171,18 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF6554D9), Color(0xFF4F83E8)],
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Icon(Icons.edit_note_rounded, color: Colors.white),
-      );
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF6554D9), Color(0xFF4F83E8)],
+      ),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: const Icon(Icons.edit_note_rounded, color: Colors.white),
+  );
 }
 
 class _TabTitle extends StatelessWidget {
@@ -809,16 +1193,16 @@ class _TabTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(color: Color(0xFF68718B))),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 4),
+      Text(subtitle, style: const TextStyle(color: Color(0xFF68718B))),
+    ],
+  );
 }
 
 class _MetricCard extends StatelessWidget {
@@ -834,24 +1218,24 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: _panelDecoration,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: const Color(0xFF6554D9)),
-            const SizedBox(height: 11),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 3),
-            Text(label, style: const TextStyle(color: Color(0xFF68718B))),
-          ],
+    padding: const EdgeInsets.all(16),
+    decoration: _panelDecoration,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF6554D9)),
+        const SizedBox(height: 11),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
         ),
-      );
+        const SizedBox(height: 3),
+        Text(label, style: const TextStyle(color: Color(0xFF68718B))),
+      ],
+    ),
+  );
 }
 
 class _ProfileValue extends StatelessWidget {
@@ -862,48 +1246,45 @@ class _ProfileValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(color: Color(0xFF68718B))),
-            const SizedBox(height: 4),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 15),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: Color(0xFF68718B))),
+        const SizedBox(height: 4),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ],
+    ),
+  );
 }
 
 class _EmptyPanel extends StatelessWidget {
-  const _EmptyPanel({
-    required this.title,
-    this.detail,
-  });
+  const _EmptyPanel({required this.title, this.detail});
 
   final String title;
   final String? detail;
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
-        decoration: _panelDecoration,
-        child: Column(
-          children: [
-            const Icon(Icons.edit_note_rounded, color: Color(0xFF6554D9), size: 36),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (detail != null) ...[
-              const SizedBox(height: 5),
-              Text(
-                detail!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF68718B)),
-              ),
-            ],
-          ],
-        ),
-      );
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 25),
+    decoration: _panelDecoration,
+    child: Column(
+      children: [
+        const Icon(Icons.edit_note_rounded, color: Color(0xFF6554D9), size: 36),
+        const SizedBox(height: 10),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        if (detail != null) ...[
+          const SizedBox(height: 5),
+          Text(
+            detail!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF68718B)),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 bool _sameDay(DateTime first, DateTime second) =>
@@ -911,23 +1292,8 @@ bool _sameDay(DateTime first, DateTime second) =>
     first.month == second.month &&
     first.day == second.day;
 
-int _currentStreak(List<PracticeSession> sessions, DateTime today) {
-  final days = sessions
-      .map((session) => DateTime(
-            session.practicedAt.year,
-            session.practicedAt.month,
-            session.practicedAt.day,
-          ))
-      .toSet();
-  var current = days.contains(today) ? today : today.subtract(const Duration(days: 1));
-  if (!days.contains(current)) return 0;
-  var count = 0;
-  while (days.contains(current)) {
-    count++;
-    current = current.subtract(const Duration(days: 1));
-  }
-  return count;
-}
+int _currentStreak(List<PracticeSession> sessions, DateTime today) =>
+    PracticeMetrics.currentStreak(sessions, today: today);
 
 final _panelDecoration = BoxDecoration(
   color: Colors.white,
