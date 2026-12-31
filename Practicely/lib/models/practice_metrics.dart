@@ -3,15 +3,20 @@ import 'practice_session.dart';
 enum PracticeDayStatus { completed, missed, today, future, untracked }
 
 abstract final class PracticeMetrics {
+  static bool sameDay(DateTime first, DateTime second) =>
+      first.year == second.year &&
+      first.month == second.month &&
+      first.day == second.day;
+
   static int minutesOnDate(List<PracticeSession> sessions, DateTime date) =>
       sessions
-          .where((session) => _sameDay(session.practicedAt, date))
+          .where((session) => sameDay(session.practicedAt, date))
           .fold(0, (total, session) => total + session.durationMinutes);
 
   static int sessionCountOnDate(
     List<PracticeSession> sessions,
     DateTime date,
-  ) => sessions.where((session) => _sameDay(session.practicedAt, date)).length;
+  ) => sessions.where((session) => sameDay(session.practicedAt, date)).length;
 
   static int totalMinutes(List<PracticeSession> sessions) =>
       sessions.fold(0, (total, session) => total + session.durationMinutes);
@@ -75,6 +80,43 @@ abstract final class PracticeMetrics {
     return count;
   }
 
+  static int longestStreak(List<PracticeSession> sessions) {
+    if (sessions.isEmpty) return 0;
+    final sortedDays = sessions
+        .map((session) => _dateOnly(session.practicedAt))
+        .toSet()
+        .toList()
+      ..sort();
+
+    var best = 1;
+    var run = 1;
+    for (var i = 1; i < sortedDays.length; i++) {
+      final difference = sortedDays[i].difference(sortedDays[i - 1]).inDays;
+      if (difference == 1) {
+        run++;
+        if (run > best) best = run;
+      } else {
+        run = 1;
+      }
+    }
+    return best;
+  }
+
+  static Map<int, int> minutesByDayInMonth(
+    List<PracticeSession> sessions,
+    DateTime month,
+  ) {
+    final totals = <int, int>{};
+    for (final session in sessions) {
+      if (session.practicedAt.year == month.year &&
+          session.practicedAt.month == month.month) {
+        final day = session.practicedAt.day;
+        totals[day] = (totals[day] ?? 0) + session.durationMinutes;
+      }
+    }
+    return totals;
+  }
+
   static List<int> minutesForLastSevenDays(
     List<PracticeSession> sessions, {
     required DateTime lastDay,
@@ -86,11 +128,6 @@ abstract final class PracticeMetrics {
       return minutesOnDate(sessions, date);
     });
   }
-
-  static bool _sameDay(DateTime first, DateTime second) =>
-      first.year == second.year &&
-      first.month == second.month &&
-      first.day == second.day;
 
   static DateTime _dateOnly(DateTime value) =>
       DateTime(value.year, value.month, value.day);

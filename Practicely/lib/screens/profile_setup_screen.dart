@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/practice_profile.dart';
 import '../services/practice_database.dart';
-import 'splash_screen.dart';
+import '../widgets/practicely_logo.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({
     super.key,
-    required this.nextScreen,
+    this.nextScreen,
     this.initialProfile,
   });
 
-  final Widget nextScreen;
+  final Widget? nextScreen;
   final PracticeProfile? initialProfile;
 
   @override
@@ -47,15 +47,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           name: _nameController.text.trim(),
           focus: _focusController.text.trim(),
           dailyGoalMinutes: int.parse(_goalController.text.trim()),
-          dailyGoalMinutes: int.parse(_goalController.text.trim()),
           weeklyGoalMinutes: int.parse(_weeklyGoalController.text.trim()),
           monthlyGoalMinutes: int.parse(_monthlyGoalController.text.trim()),
         ),
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => widget.nextScreen),
-      );
+      final nextScreen = widget.nextScreen;
+      if (nextScreen != null) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => nextScreen),
+        );
+      } else {
+        Navigator.of(context).pop(true);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);

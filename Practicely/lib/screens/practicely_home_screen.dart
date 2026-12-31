@@ -1,14 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/practice_goal.dart';
 import '../models/practice_profile.dart';
 import '../models/practice_session.dart';
+import '../models/practice_skill.dart';
 import '../services/practice_database.dart';
+import '../theme/theme_controller.dart';
 import 'add_session_screen.dart';
-import 'dashboard_tabs.dart';
+import 'goals_screen.dart';
 import 'profile_setup_screen.dart';
+import 'skills_screen.dart';
+import 'tabs/calendar_tab.dart';
+import 'tabs/home_tab.dart';
+import 'tabs/practice_tab.dart';
+import 'tabs/profile_tab.dart';
+import 'tabs/progress_tab.dart';
 
 class PracticelyHomeScreen extends StatefulWidget {
-  const PracticelyHomeScreen({super.key});
+  const PracticelyHomeScreen({super.key, this.themeController});
+
+  final ThemeController? themeController;
 
   @override
   State<PracticelyHomeScreen> createState() => _PracticelyHomeScreenState();
@@ -16,14 +27,27 @@ class PracticelyHomeScreen extends StatefulWidget {
 
 class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
   List<PracticeSession> _sessions = [];
+  List<PracticeGoal> _goals = [];
+  List<PracticeSkill> _skills = [];
   PracticeProfile? _profile;
+  late final ThemeController _fallbackThemeController;
   int _tabIndex = 0;
   bool _loading = true;
+
+  ThemeController get _themeController =>
+      widget.themeController ?? _fallbackThemeController;
 
   @override
   void initState() {
     super.initState();
+    _fallbackThemeController = ThemeController();
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    _fallbackThemeController.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -31,10 +55,14 @@ class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
       final database = PracticeDatabase.instance;
       final profile = await database.getProfile();
       final sessions = await database.getSessions();
+      final goals = await database.getGoals();
+      final skills = await database.getSkills();
       if (!mounted) return;
       setState(() {
         _profile = profile;
         _sessions = sessions;
+        _goals = goals;
+        _skills = skills;
         _loading = false;
       });
     } catch (_) {
@@ -48,7 +76,18 @@ class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
         builder: (_) => AddSessionScreen(session: session),
       ),
     );
-    if (saved == true) await _refresh();
+    if (saved == true) {
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              session == null ? 'Session saved' : 'Session updated',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _deleteSession(PracticeSession session) async {
@@ -74,19 +113,38 @@ class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
     if (confirmed != true) return;
     await PracticeDatabase.instance.deleteSession(id);
     await _refresh();
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Session deleted')));
+    }
   }
 
   Future<void> _editProfile() async {
     final profile = _profile;
     if (profile == null) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileSetupScreen(
-          initialProfile: profile,
-          nextScreen: const PracticelyHomeScreen(),
-        ),
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ProfileSetupScreen(initialProfile: profile),
       ),
     );
+    if (updated == true) await _refresh();
+  }
+
+  Future<void> _openGoals() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => GoalsScreen(onChanged: _refresh)),
+    );
+    await _refresh();
+  }
+
+  Future<void> _openSkills() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => SkillsScreen(onChanged: _refresh),
+      ),
+    );
+    await _refresh();
   }
 
   @override
@@ -95,9 +153,12 @@ class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
       DashboardHomeTab(
         profile: _profile,
         sessions: _sessions,
+        goals: _goals,
         loading: _loading,
         onAdd: () => _openSessionForm(),
         onShowPractice: () => setState(() => _tabIndex = 1),
+        onOpenGoals: _openGoals,
+        onOpenSkills: _openSkills,
       ),
       PracticeListTab(
         sessions: _sessions,
@@ -107,9 +168,27 @@ class _PracticelyHomeScreenState extends State<PracticelyHomeScreen> {
         onDelete: _deleteSession,
         onTimerSaved: _refresh,
       ),
-      PracticeCalendarTab(sessions: _sessions, loading: _loading),
-      PracticeProgressTab(sessions: _sessions, profile: _profile),
-      PracticeProfileTab(profile: _profile, onEdit: _editProfile),
+      PracticeCalendarTab(
+        sessions: _sessions,
+        loading: _loading,
+        onEdit: (session) => _openSessionForm(session: session),
+        onDelete: _deleteSession,
+      ),
+      PracticeProgressTab(
+        sessions: _sessions,
+        profile: _profile,
+        goals: _goals,
+        onOpenGoals: _openGoals,
+      ),
+      PracticeProfileTab(
+        profile: _profile,
+        themeController: _themeController,
+        skillCount: _skills.length,
+        goalCount: _goals.length,
+        onEdit: _editProfile,
+        onOpenSkills: _openSkills,
+        onOpenGoals: _openGoals,
+      ),
     ];
 
     return Scaffold(

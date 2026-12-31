@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/practicely_logo.dart';
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.nextScreen});
 
@@ -57,14 +60,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF5947CC), Color(0xFF5267D8), Color(0xFF4A83E8)],
-            stops: [0, 0.55, 1],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppTheme.splashGradient),
         child: SafeArea(
           child: Center(
             child: FadeTransition(
@@ -109,63 +105,6 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class PracticelyLogoMark extends StatelessWidget {
-  const PracticelyLogoMark({super.key, this.size = 48});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('practicely-logo'),
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF28206D).withValues(alpha: 0.22),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            Icons.edit_note_rounded,
-            size: size * 0.62,
-            color: const Color(0xFF6554D9),
-          ),
-          Positioned(
-            right: size * 0.1,
-            bottom: size * 0.09,
-            child: Container(
-              width: size * 0.31,
-              height: size * 0.31,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF6D63E8), Color(0xFF4F83E8)],
-                ),
-              ),
-              child: Icon(
-                Icons.check_rounded,
-                size: size * 0.21,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

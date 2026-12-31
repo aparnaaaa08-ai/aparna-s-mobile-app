@@ -1,8 +1,11 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
+import '../models/practice_goal.dart';
 import '../models/practice_profile.dart';
 import '../models/practice_session.dart';
+import '../models/practice_skill.dart';
 
 class PracticeDatabase {
   PracticeDatabase._();
@@ -21,8 +24,7 @@ class PracticeDatabase {
     final directory = await getDatabasesPath();
     final database = await openDatabase(
       path.join(directory, 'practicely.db'),
-      version: 1,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE practice_sessions (
@@ -49,6 +51,7 @@ class PracticeDatabase {
             setting_value TEXT NOT NULL
           )
         ''');
+        await _createGoalsAndSkillsTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -59,10 +62,36 @@ class PracticeDatabase {
             'ALTER TABLE practice_profile ADD COLUMN monthly_goal_minutes INTEGER',
           );
         }
+        if (oldVersion < 3) {
+          await _createGoalsAndSkillsTables(db);
+        }
       },
     );
     _database = database;
     return database;
+  }
+
+  Future<void> _createGoalsAndSkillsTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS practice_goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        skill_name TEXT NOT NULL DEFAULT '',
+        target_minutes INTEGER NOT NULL CHECK(target_minutes > 0),
+        period TEXT NOT NULL DEFAULT 'weekly',
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS practice_skills (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT '',
+        color_value INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<bool> hasCompletedOnboarding() async {
@@ -80,6 +109,29 @@ class PracticeDatabase {
     await (await database).insert('app_settings', {
       'setting_key': 'onboarding_complete',
       'setting_value': '1',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<ThemeMode> getThemeMode() async {
+    final rows = await (await database).query(
+      'app_settings',
+      columns: ['setting_value'],
+      where: 'setting_key = ?',
+      whereArgs: ['theme_mode'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return ThemeMode.light;
+    return switch (rows.first['setting_value']) {
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
+  }
+
+  Future<void> saveThemeMode(ThemeMode mode) async {
+    await (await database).insert('app_settings', {
+      'setting_key': 'theme_mode',
+      'setting_value': mode.name,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -126,6 +178,68 @@ class PracticeDatabase {
   Future<void> deleteSession(int id) async {
     await (await database).delete(
       'practice_sessions',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<List<PracticeGoal>> getGoals() async {
+    final rows = await (await database).query(
+      'practice_goals',
+      orderBy: 'is_completed ASC, created_at DESC, id DESC',
+    );
+    return rows.map(PracticeGoal.fromRow).toList();
+  }
+
+  Future<int> addGoal(PracticeGoal goal) async {
+    return (await database).insert('practice_goals', goal.toRow());
+  }
+
+  Future<void> updateGoal(PracticeGoal goal) async {
+    final id = goal.id;
+    if (id == null) throw ArgumentError('A saved goal ID is required.');
+    await (await database).update(
+      'practice_goals',
+      goal.toRow(),
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> deleteGoal(int id) async {
+    await (await database).delete(
+      'practice_goals',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<List<PracticeSkill>> getSkills() async {
+    final rows = await (await database).query(
+      'practice_skills',
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(PracticeSkill.fromRow).toList();
+  }
+
+  Future<int> addSkill(PracticeSkill skill) async {
+    return (await database).insert('practice_skills', skill.toRow());
+  }
+
+  Future<void> updateSkill(PracticeSkill skill) async {
+    final id = skill.id;
+    if (id == null) throw ArgumentError('A saved skill ID is required.');
+    await (await database).update(
+      'practice_skills',
+      skill.toRow(),
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> deleteSkill(int id) async {
+    await (await database).delete(
+      'practice_skills',
       where: 'id = ?',
       whereArgs: [id],
     );

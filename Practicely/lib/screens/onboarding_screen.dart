@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'splash_screen.dart';
+import '../widgets/practicely_logo.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({

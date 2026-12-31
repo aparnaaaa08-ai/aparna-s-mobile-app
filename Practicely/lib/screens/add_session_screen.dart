@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/practice_session.dart';
+import '../models/practice_skill.dart';
 import '../services/practice_database.dart';
 
 class AddSessionScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _AddSessionScreenState extends State<AddSessionScreen> {
   final _notes = TextEditingController();
   DateTime? _date;
   bool _saving = false;
+  List<PracticeSkill> _skills = [];
 
   @override
   void initState() {
@@ -29,6 +31,18 @@ class _AddSessionScreenState extends State<AddSessionScreen> {
       _duration.text = session.durationMinutes.toString();
       _notes.text = session.notes;
       _date = session.practicedAt;
+    } else {
+      _date = DateTime.now();
+    }
+    _loadSkills();
+  }
+
+  Future<void> _loadSkills() async {
+    try {
+      final skills = await PracticeDatabase.instance.getSkills();
+      if (mounted) setState(() => _skills = skills);
+    } catch (_) {
+      // Optional skill chips fail silently.
     }
   }
 
@@ -79,15 +93,37 @@ class _AddSessionScreenState extends State<AddSessionScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (_skills.isNotEmpty) ...[
+            const Text(
+              'Quick-pick skill',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: _skills.map((skill) {
+                final selected =
+                    _activity.text.trim().toLowerCase() ==
+                    skill.name.toLowerCase();
+                return ChoiceChip(
+                  label: Text(skill.name),
+                  selected: selected,
+                  onSelected: (_) => setState(() => _activity.text = skill.name),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+          ],
           TextFormField(
             controller: _activity,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-              labelText: 'Activity name',
+              labelText: 'Skill or activity name',
               border: OutlineInputBorder(),
             ),
             validator: (value) => value == null || value.trim().isEmpty
-                ? 'Enter an activity name'
+                ? 'Enter a skill or activity name'
                 : null,
           ),
           const SizedBox(height: 16),

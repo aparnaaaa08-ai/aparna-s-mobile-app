@@ -115,4 +115,41 @@ void main() {
       45,
     );
   });
+
+  test('longestStreak finds the longest consecutive run of practice days', () {
+    final multiRunSessions = [
+      ...sessions,
+      PracticeSession(
+        title: 'Run 1',
+        practicedAt: DateTime(2026, 12, 10),
+        durationMinutes: 15,
+        notes: '',
+      ),
+      PracticeSession(
+        title: 'Run 2',
+        practicedAt: DateTime(2026, 12, 11),
+        durationMinutes: 20,
+        notes: '',
+      ),
+      PracticeSession(
+        title: 'Run 3',
+        practicedAt: DateTime(2026, 12, 12),
+        durationMinutes: 25,
+        notes: '',
+      ),
+    ];
+
+    expect(PracticeMetrics.longestStreak(multiRunSessions), 3);
+    expect(PracticeMetrics.longestStreak(const []), 0);
+  });
+
+  test('minutesByDayInMonth aggregates daily totals for a given month', () {
+    final totals = PracticeMetrics.minutesByDayInMonth(
+      sessions,
+      DateTime(2026, 12),
+    );
+    expect(totals[30], 35);
+    expect(totals[29], 10);
+    expect(totals[28], isNull);
+  });
 }
